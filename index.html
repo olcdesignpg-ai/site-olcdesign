@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Landing page moderna rodando na Edge com Cloudflare Workers, D1, KV e deploy automático via GitHub." />
+  <title>NovaEdge — Plataforma Web na Edge com Cloudflare &amp; GitHub</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elevated: #0e1525;
+      --bg-card: rgba(17, 25, 44, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(249, 115, 22, 0.45);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --accent-2: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --max-w: 1140px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(249, 115, 22, 0.16), transparent 60%),
+        radial-gradient(800px 500px at 85% 5%, rgba(56, 189, 248, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 70px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--accent), #ea580c);
+      box-shadow: 0 6px 20px rgba(249, 115, 22, 0.35);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status-dot.online {
+      background: var(--success);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+    }
+
+    .status-dot.offline {
+      background: var(--danger);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #ea580c);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(249, 115, 22, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--accent-hover), var(--accent));
+      border-color: transparent;
+    }
+
+    .btn-ghost {
+      background: transparent;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      border-radius: 9px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 84px 0 64px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #fdba74;
+      background: rgba(249, 115, 22, 0.12);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 4.4vw, 3.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #fb923c, #38bdf8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 560px;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .metrics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-item strong {
+      display: block;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-item span {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .terminal-card {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .terminal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #334155;
+    }
+
+    .terminal-body {
+      padding: 20px;
+      line-height: 1.75;
+      color: #cbd5e1;
+    }
+
+    .c-orange { color: #fb923c; }
+    .c-blue { color: #38bdf8; }
+    .c-green { color: #4ade80; }
+    .c-muted { color: #64748b; }
+
+    /* Sections */
+    section {
+      padding: 72px 0;
+    }
+
+    .section-head {
+      text-align: center;
+      max-width: 660px;
+      margin: 0 auto 44px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .section-head p {
+      color: var(--text-muted);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .feature-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent-2);
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+    }
+
+    .card h3 {
+      font-size: 1.12rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* Pricing */
+    .plan-card.featured {
+      border-color: var(--border-strong);
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.09), var(--bg-card));
+    }
+
+    .plan-price {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 14px 0;
+    }
+
+    .plan-price small {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .plan-list {
+      list-style: none;
+      margin: 18px 0 24px;
+      display: grid;
+      gap: 10px;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+    }
+
+    /* Member Workspace (Visible when logged in) */
+    .member-panel {
+      display: none;
+      border-color: rgba(56, 189, 248, 0.35);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), var(--bg-card));
+    }
+
+    .member-panel.visible {
+      display: block;
+    }
+
+    .member-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .item-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .item-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.55);
+    }
+
+    .item-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .item-title.done span {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Forms */
+    .form-group {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.72);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input:focus {
+      border-color: var(--accent-2);
+    }
+
+    textarea.input {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      min-height: 22px;
+    }
+
+    .feedback.ok { color: var(--success); }
+    .feedback.err { color: var(--danger); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: #0d1424;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(7, 11, 20, 0.7);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: 0;
+      padding: 9px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid, .grid-3, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </span>
+        <span>NovaEdge</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#recursos">Recursos</a>
+        <a href="#planos">Planos</a>
+        <a href="#contato">Contato</a>
+        <a href="#painel" id="navPainelLink" style="display:none;">Meu Painel</a>
+      </nav>
+
+      <div class="nav-actions">
+        <span class="status-pill" title="Status da API + D1 + KV">
+          <span id="healthDot" class="status-dot"></span>
+          <span id="healthText">Verificando Edge...</span>
+        </span>
+        <div id="guestActions" style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenLogin">Entrar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnOpenRegister">Criar conta</button>
+        </div>
+        <div id="userActions" style="display:none; align-items:center; gap:8px;">
+          <span id="navUserName" style="font-size:0.88rem; color:#cbd5e1; font-weight:600;"></span>
+          <button type="button" class="btn btn-sm" id="btnLogout">Sair</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">HTML5 + Cloudflare Workers + D1 + KV</span>
+          <h1>
+            Sua Landing Page <span class="gradient-text">Full-Stack na Edge</span> em segundos.
+          </h1>
+          <p class="hero-desc">
+            HTML5 puro com CSS e JavaScript embutidos, autenticação segura com cookies HttpOnly,
+            sessões rápidas em Cloudflare KV, banco SQL em D1 e deploy contínuo pelo GitHub.
+          </p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-primary" id="heroStartBtn">Criar conta grátis</button>
+            <a href="#recursos" class="btn">Explorar arquitetura</a>
+          </div>
+
+          <div class="metrics-bar">
+            <div class="metric-item">
+              <strong id="statUsers">--</strong>
+              <span>Contas no D1</span>
+            </div>
+            <div class="metric-item">
+              <strong id="statLeads">--</strong>
+              <span>Contatos capturados</span>
+            </div>
+            <div class="metric-item">
+              <strong id="statSource">--</strong>
+              <span>Origem da consulta</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card terminal-card" aria-label="Resumo da arquitetura">
+          <div class="terminal-top">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>wrangler.jsonc &bull; Edge Runtime</span>
+          </div>
+          <div class="terminal-body">
+            <div><span class="c-muted">// Fluxo de requisição na Cloudflare</span></div>
+            <div><span class="c-orange">GET /</span> &rarr; <span class="c-blue">ASSETS</span> (HTML5 + CSS/JS embutidos)</div>
+            <div><span class="c-orange">POST /api/auth/login</span> &rarr; <span class="c-green">D1</span> (PBKDF2) + <span class="c-blue">KV</span> (Sessão)</div>
+            <div><span class="c-orange">GET /api/stats</span> &rarr; <span class="c-blue">KV Cache</span> (TTL 60s)</div>
+            <div><span class="c-orange">POST /api/leads</span> &rarr; <span class="c-green">D1 SQLite</span></div>
+            <div style="margin-top:12px;"><span class="c-muted"># Deploy automático</span></div>
+            <div><span class="c-green">$ git push origin main</span> &rarr; GitHub Actions / Workers Builds</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Painel do Membro (apenas logado) -->
+    <section id="painel" style="padding-top: 12px; padding-bottom: 24px;">
+      <div class="container">
+        <div class="card member-panel" id="memberPanel">
+          <div class="member-header">
+            <div>
+              <h2 style="font-size:1.45rem;">Área Autenticada &mdash; <span id="memberName">Usuário</span></h2>
+              <p style="color:var(--text-muted); font-size:0.9rem;">
+                Sessão validada no <strong>Cloudflare KV</strong> &bull; Dados salvos no <strong>Cloudflare D1</strong> (<span id="memberEmail"></span>)
+              </p>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnRefreshItems">Atualizar lista</button>
+          </div>
+
+          <form class="item-form" id="itemForm">
+            <input
+              type="text"
+              class="input"
+              id="itemTitleInput"
+              placeholder="Adicione uma tarefa ou meta para salvar no D1..."
+              maxlength="160"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Adicionar</button>
+          </form>
+
+          <ul class="item-list" id="itemList"></ul>
+          <p class="feedback" id="itemFeedback"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recursos -->
+    <section id="recursos">
+      <div class="container">
+        <div class="section-head">
+          <h2>Tudo o que você precisa em uma única estrutura</h2>
+          <p>Zero frameworks pesados no front-end e backend serverless escalando automaticamente perto do usuário.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="feature-icon">⚡</div>
+            <h3>HTML5 Zero-Build</h3>
+            <p>CSS e JavaScript embutidos diretamente no HTML5 para carregamento imediato e manutenção simples.</p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon">🔐</div>
+            <h3>Autenticação Segura</h3>
+            <p>Senhas com PBKDF2-SHA256 via Web Crypto API e sessões em cookies HttpOnly armazenadas no Cloudflare KV.</p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon">🗄️</div>
+            <h3>Banco SQL D1</h3>
+            <p>Persistência relacional para usuários, contatos (leads) e itens privados com migrações SQL versionadas.</p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon">🚀</div>
+            <h3>Cache e Rate Limit no KV</h3>
+            <p>Estatísticas em cache e proteção contra excesso de tentativas em login, cadastro e formulários.</p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon">🐙</div>
+            <h3>GitHub CI/CD</h3>
+            <p>Workflow pronto em <code>.github/workflows/deploy.yml</code> para publicar automaticamente a cada push na <code>main</code>.</p>
+          </article>
+
+          <article class="card">
+            <div class="feature-icon">🌍</div>
+            <h3>Workers Static Assets</h3>
+            <p>Arquivos estáticos e API rodando no mesmo domínio, sem problemas de CORS e com latência mínima.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Planos -->
+    <section id="planos">
+      <div class="container">
+        <div class="section-head">
+          <h2>Pronto para crescer com seu projeto</h2>
+          <p>Comece gratuitamente nos planos Free da Cloudflare e do GitHub e evolua conforme o tráfego.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card plan-card">
+            <h3>Starter</h3>
+            <div class="plan-price">R$ 0 <small>/mês</small></div>
+            <p>Ideal para validar sua ideia com landing page, leads e login.</p>
+            <ul class="plan-list">
+              <li>✓ 100 mil req/dia no Workers Free</li>
+              <li>✓ D1 SQLite incluído</li>
+              <li>✓ KV para sessões e cache</li>
+            </ul>
+            <button type="button" class="btn" style="width:100%;" data-open-auth="register">Testar agora</button>
+          </div>
+
+          <div class="card plan-card featured">
+            <h3>Pro Edge</h3>
+            <div class="plan-price">US$ 5 <small>/mês (Workers Paid)</small></div>
+            <p>Para projetos em produção com maior volume de leitura e escrita.</p>
+            <ul class="plan-list">
+              <li>✓ 10 milhões de requisições incluídas</li>
+              <li>✓ Bilhões de leituras no D1</li>
+              <li>✓ Deploy contínuo por PR e branch</li>
+            </ul>
+            <button type="button" class="btn btn-primary" style="width:100%;" data-open-auth="register">Criar conta</button>
+          </div>
+
+          <div class="card plan-card">
+            <h3>Custom</h3>
+            <div class="plan-price">Sob medida</div>
+            <p>Expanda facilmente para domínios próprios, filas e R2 Storage.</p>
+            <ul class="plan-list">
+              <li>✓ Domínio customizado com SSL automático</li>
+              <li>✓ WAF e proteção DDoS Cloudflare</li>
+              <li>✓ Logs e observabilidade nativos</li>
+            </ul>
+            <a href="#contato" class="btn" style="width:100%;">Falar com a equipe</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contato (salva Lead no D1) -->
+    <section id="contato">
+      <div class="container grid-2">
+        <div>
+          <h2 style="font-size:2rem; margin-bottom:12px;">Receba novidades ou fale conosco</h2>
+          <p style="color:var(--text-muted); margin-bottom:20px;">
+            Este formulário envia os dados diretamente para o Worker (<code>POST /api/leads</code>),
+            que valida, aplica rate limit no KV e grava no banco <strong>Cloudflare D1</strong>.
+          </p>
+          <div class="card" style="padding:18px;">
+            <strong style="display:block; margin-bottom:6px;">Dica rápida</strong>
+            <p style="font-size:0.9rem;">
+              Após enviar o formulário, repare no contador de <em>Contatos capturados</em> no topo da página:
+              o cache no KV é invalidado e atualizado com o novo registro do D1.
+            </p>
+          </div>
+        </div>
+
+        <form class="card" id="leadForm">
+          <div class="form-group">
+            <label for="leadName">Nome</label>
+            <input class="input" id="leadName" type="text" placeholder="Seu nome" required maxlength="100" />
+          </div>
+          <div class="form-group">
+            <label for="leadEmail">E-mail</label>
+            <input class="input" id="leadEmail" type="email" placeholder="voce@empresa.com" required maxlength="160" />
+          </div>
+          <div class="form-group">
+            <label for="leadCompany">Empresa (opcional)</label>
+            <input class="input" id="leadCompany" type="text" placeholder="Sua empresa ou projeto" maxlength="100" />
+          </div>
+          <div class="form-group">
+            <label for="leadMessage">Mensagem</label>
+            <textarea class="input" id="leadMessage" placeholder="Conte sobre o que você quer construir..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="leadSubmitBtn" style="width:100%;">Enviar contato</button>
+          <p class="feedback" id="leadFeedback"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      NovaEdge &bull; HTML5 + CSS/JS embutidos &bull; Hospedado na Cloudflare com GitHub
+    </div>
+  </footer>
+
+  <!-- Modal Login / Cadastro -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="authModalTitle">Acesse sua conta</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseModal" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabLogin">Entrar</button>
+        <button type="button" class="tab-btn" id="tabRegister">Criar conta</button>
+      </div>
+
+      <form id="authForm">
+        <div class="form-group" id="authNameGroup" style="display:none;">
+          <label for="authName">Nome completo</label>
+          <input class="input" id="authName" type="text" placeholder="Seu nome" maxlength="80" />
+        </div>
+        <div class="form-group">
+          <label for="authEmail">E-mail</label>
+          <input class="input" id="authEmail" type="email" placeholder="voce@exemplo.com" required maxlength="160" />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Senha</label>
+          <input class="input" id="authPassword" type="password" placeholder="Mínimo 8 caracteres" required minlength="8" maxlength="128" />
+        </div>
+        <button type="submit" class="btn btn-primary" id="authSubmitBtn" style="width:100%;">Entrar</button>
+        <p class="feedback" id="authFeedback"></p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const state = {
+        mode: "login",
+        user: null,
+      };
+
+      const el = {
+        healthDot: document.getElementById("healthDot"),
+        healthText: document.getElementById("healthText"),
+        statUsers: document.getElementById("statUsers"),
+        statLeads: document.getElementById("statLeads"),
+        statSource: document.getElementById("statSource"),
+        guestActions: document.getElementById("guestActions"),
+        userActions: document.getElementById("userActions"),
+        navUserName: document.getElementById("navUserName"),
+        navPainelLink: document.getElementById("navPainelLink"),
+        memberPanel: document.getElementById("memberPanel"),
+        memberName: document.getElementById("memberName"),
+        memberEmail: document.getElementById("memberEmail"),
+        itemForm: document.getElementById("itemForm"),
+        itemTitleInput: document.getElementById("itemTitleInput"),
+        itemList: document.getElementById("itemList"),
+        itemFeedback: document.getElementById("itemFeedback"),
+        leadForm: document.getElementById("leadForm"),
+        leadFeedback: document.getElementById("leadFeedback"),
+        leadSubmitBtn: document.getElementById("leadSubmitBtn"),
+        authModal: document.getElementById("authModal"),
+        authModalTitle: document.getElementById("authModalTitle"),
+        tabLogin: document.getElementById("tabLogin"),
+        tabRegister: document.getElementById("tabRegister"),
+        authNameGroup: document.getElementById("authNameGroup"),
+        authName: document.getElementById("authName"),
+        authEmail: document.getElementById("authEmail"),
+        authPassword: document.getElementById("authPassword"),
+        authSubmitBtn: document.getElementById("authSubmitBtn"),
+        authFeedback: document.getElementById("authFeedback"),
+      };
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {}),
+          },
+          ...options,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Erro HTTP ${res.status}`);
+        }
+        return data;
+      }
+
+      async function checkHealth() {
+        try {
+          const data = await api("/api/health");
+          if (data.ok) {
+            el.healthDot.className = "status-dot online";
+            el.healthText.textContent = "Edge D1 + KV Online";
+          } else {
+            el.healthDot.className = "status-dot offline";
+            el.healthText.textContent = "D1/KV pendente";
+          }
+        } catch {
+          el.healthDot.className = "status-dot offline";
+          el.healthText.textContent = "API offline (modo estático)";
+        }
+      }
+
+      async function loadStats() {
+        try {
+          const stats = await api("/api/stats");
+          el.statUsers.textContent = String(stats.usersCount ?? 0);
+          el.statLeads.textContent = String(stats.leadsCount ?? 0);
+          el.statSource.textContent = stats.source === "kv-cache" ? "KV Cache" : "D1 Live";
+        } catch {
+          el.statUsers.textContent = "0";
+          el.statLeads.textContent = "0";
+          el.statSource.textContent = "Local";
+        }
+      }
+
+      function setAuthMode(mode) {
+        state.mode = mode;
+        const isRegister = mode === "register";
+        el.tabLogin.classList.toggle("active", !isRegister);
+        el.tabRegister.classList.toggle("active", isRegister);
+        el.authNameGroup.style.display = isRegister ? "grid" : "none";
+        el.authName.required = isRegister;
+        el.authModalTitle.textContent = isRegister ? "Criar nova conta" : "Acesse sua conta";
+        el.authSubmitBtn.textContent = isRegister ? "Cadastrar e entrar" : "Entrar";
+        setFeedback(el.authFeedback, "", "");
+      }
+
+      function openAuthModal(mode = "login") {
+        setAuthMode(mode);
+        el.authModal.classList.add("open");
+      }
+
+      function closeAuthModal() {
+        el.authModal.classList.remove("open");
+      }
+
+      function setFeedback(target, msg, type) {
+        target.textContent = msg;
+        target.className = type ? `feedback ${type}` : "feedback";
+      }
+
+      function renderUser(user) {
+        state.user = user;
+        const loggedIn = Boolean(user);
+
+        el.guestActions.style.display = loggedIn ? "none" : "flex";
+        el.userActions.style.display = loggedIn ? "flex" : "none";
+        el.navPainelLink.style.display = loggedIn ? "inline" : "none";
+        el.memberPanel.classList.toggle("visible", loggedIn);
+
+        if (loggedIn) {
+          el.navUserName.textContent = user.name;
+          el.memberName.textContent = user.name;
+          el.memberEmail.textContent = user.email;
+          loadItems();
+        } else {
+          el.itemList.replaceChildren();
+        }
+      }
+
+      async function loadCurrentUser() {
+        try {
+          const data = await api("/api/auth/me");
+          renderUser(data.user);
+        } catch {
+          renderUser(null);
+        }
+      }
+
+      async function loadItems() {
+        if (!state.user) return;
+        try {
+          const data = await api("/api/items");
+          renderItems(data.items || []);
+        } catch (err) {
+          setFeedback(el.itemFeedback, err.message, "err");
+        }
+      }
+
+      function renderItems(items) {
+        el.itemList.replaceChildren();
+        if (!items.length) {
+          const empty = document.createElement("li");
+          empty.style.color = "var(--text-muted)";
+          empty.style.fontSize = "0.9rem";
+          empty.textContent = "Nenhum item salvo ainda. Adicione o primeiro acima!";
+          el.itemList.appendChild(empty);
+          return;
+        }
+
+        for (const item of items) {
+          const li = document.createElement("li");
+          li.className = "item-row";
+
+          const left = document.createElement("div");
+          left.className = item.status === "done" ? "item-title done" : "item-title";
+          left.addEventListener("click", () => toggleItem(item.id));
+
+          const badge = document.createElement("span");
+          badge.textContent = item.status === "done" ? "✓" : "○";
+          badge.style.color = item.status === "done" ? "var(--success)" : "var(--accent-2)";
+          badge.style.fontWeight = "700";
+
+          const title = document.createElement("span");
+          title.textContent = item.title;
+
+          left.append(badge, title);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-ghost btn-sm";
+          delBtn.textContent = "Excluir";
+          delBtn.addEventListener("click", () => deleteItem(item.id));
+
+          li.append(left, delBtn);
+          el.itemList.appendChild(li);
+        }
+      }
+
+      async function toggleItem(id) {
+        try {
+          await api(`/api/items/${id}`, { method: "PATCH" });
+          await loadItems();
+        } catch (err) {
+          setFeedback(el.itemFeedback, err.message, "err");
+        }
+      }
+
+      async function deleteItem(id) {
+        try {
+          await api(`/api/items/${id}`, { method: "DELETE" });
+          await loadItems();
+        } catch (err) {
+          setFeedback(el.itemFeedback, err.message, "err");
+        }
+      }
+
+      // Event Listeners
+      document.getElementById("btnOpenLogin").addEventListener("click", () => openAuthModal("login"));
+      document.getElementById("btnOpenRegister").addEventListener("click", () => openAuthModal("register"));
+      document.getElementById("heroStartBtn").addEventListener("click", () => {
+        if (state.user) {
+          document.getElementById("painel").scrollIntoView({ behavior: "smooth" });
+        } else {
+          openAuthModal("register");
+        }
+      });
+
+      document.querySelectorAll("[data-open-auth]").forEach((btn) => {
+        btn.addEventListener("click", () => openAuthModal(btn.dataset.openAuth));
+      });
+
+      document.getElementById("btnCloseModal").addEventListener("click", closeAuthModal);
+      el.authModal.addEventListener("click", (e) => {
+        if (e.target === el.authModal) closeAuthModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeAuthModal();
+      });
+
+      el.tabLogin.addEventListener("click", () => setAuthMode("login"));
+      el.tabRegister.addEventListener("click", () => setAuthMode("register"));
+
+      document.getElementById("btnRefreshItems").addEventListener("click", loadItems);
+
+      document.getElementById("btnLogout").addEventListener("click", async () => {
+        try {
+          await api("/api/auth/logout", { method: "POST" });
+        } finally {
+          renderUser(null);
+        }
+      });
+
+      document.getElementById("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setFeedback(el.authFeedback, "", "");
+        el.authSubmitBtn.disabled = true;
+
+        try {
+          const endpoint = state.mode === "register" ? "/api/auth/register" : "/api/auth/login";
+          const payload = {
+            email: el.authEmail.value.trim(),
+            password: el.authPassword.value,
+          };
+          if (state.mode === "register") {
+            payload.name = el.authName.value.trim();
+          }
+
+          const data = await api(endpoint, {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+
+          renderUser(data.user);
+          closeAuthModal();
+          e.target.reset();
+          loadStats();
+          document.getElementById("painel").scrollIntoView({ behavior: "smooth" });
+        } catch (err) {
+          setFeedback(el.authFeedback, err.message, "err");
+        } finally {
+          el.authSubmitBtn.disabled = false;
+        }
+      });
+
+      el.itemForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setFeedback(el.itemFeedback, "", "");
+        const title = el.itemTitleInput.value.trim();
+        if (!title) return;
+
+        try {
+          await api("/api/items", {
+            method: "POST",
+            body: JSON.stringify({ title }),
+          });
+          el.itemTitleInput.value = "";
+          await loadItems();
+        } catch (err) {
+          setFeedback(el.itemFeedback, err.message, "err");
+        }
+      });
+
+      el.leadForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setFeedback(el.leadFeedback, "", "");
+        el.leadSubmitBtn.disabled = true;
+
+        try {
+          const data = await api("/api/leads", {
+            method: "POST",
+            body: JSON.stringify({
+              name: document.getElementById("leadName").value.trim(),
+              email: document.getElementById("leadEmail").value.trim(),
+              company: document.getElementById("leadCompany").value.trim(),
+              message: document.getElementById("leadMessage").value.trim(),
+            }),
+          });
+          setFeedback(el.leadFeedback, data.message || "Enviado com sucesso!", "ok");
+          e.target.reset();
+          loadStats();
+        } catch (err) {
+          setFeedback(el.leadFeedback, err.message, "err");
+        } finally {
+          el.leadSubmitBtn.disabled = false;
+        }
+      });
+
+      // Inicialização
+      checkHealth();
+      loadStats();
+      loadCurrentUser();
+    })();
+  </script>
+</body>
+</html>
